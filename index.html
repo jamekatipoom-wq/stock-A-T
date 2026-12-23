@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e66014">
+  <title>ระบบจัดการสต๊อกห้องเย็น ร้าน A&amp;T</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: Prompt, sans-serif; background: #fff8f3; color: #1e293b; }
+    dialog::backdrop { background: rgb(15 23 42 / .6); backdrop-filter: blur(3px); }
+    dialog[open] { animation: pop .18s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-20 bg-[#e66014] text-white shadow-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 flex-col items-center justify-center rounded-full border-2 border-white/80 bg-white/15">
+          <strong class="text-xs leading-none">A&amp;T</strong><span class="mt-1 text-[7px]">COLD</span>
+        </div>
+        <div><h1 class="text-base font-bold sm:text-xl">ระบบจัดการสต๊อกห้องเย็น ร้าน A&amp;T</h1><p class="text-xs text-orange-100">Cold Storage Inventory Management</p></div>
+      </div>
+      <button id="modeButton" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#e66014] hover:bg-orange-50">เข้าสู่ระบบ (Admin)</button>
+    </div>
+  </header>
+  <aside class="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950 sm:text-sm">
+    เดโมเท่านั้น: ข้อมูลบันทึกในเบราว์เซอร์นี้ ไม่ได้แชร์กับเครื่องอื่น และโหมดจัดการไม่มีระบบยืนยันตัวตน ห้ามใช้เก็บข้อมูลจริง
+  </aside>
+  <main class="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6">
+    <section class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200/60 bg-white p-4 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-[#e66014]">เลือกห้องเย็น:</strong><div id="rooms" class="flex flex-wrap gap-2"></div></div>
+      <button id="addRoom" class="hidden rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-[#e66014] hover:bg-orange-100">+ เพิ่มห้องเย็น</button>
+    </section>
+    <section class="grid gap-4 sm:grid-cols-2">
+      <article class="rounded-2xl border border-orange-200/60 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">รายการสินค้าทั้งหมด</p><p id="statCount" class="mt-1 text-3xl font-bold">0</p><p id="statRoom" class="text-xs font-semibold text-[#e66014]">ทุกห้องเย็น</p></article>
+      <article class="rounded-2xl border border-orange-200/60 bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">ปริมาณ/น้ำหนักรวม</p><p id="statQty" class="mt-1 text-3xl font-bold">0</p><p class="text-xs text-slate-400">กก. / แพ็ก</p></article>
+      <button id="lowStock" class="rounded-2xl border border-orange-200/60 bg-white p-5 text-left shadow-sm hover:border-red-300"><p class="text-sm text-slate-500">สินค้าใกล้หมด / หมด</p><p id="statLow" class="mt-1 text-3xl font-bold text-red-600">0</p><p class="text-xs font-semibold text-red-600 underline">กดดูรายการที่ใกล้หมด</p></button>
+      <article class="rounded-2xl border border-orange-200/60 bg-white p-5 shadow-sm"><h2 class="mb-3 text-sm font-bold">สัดส่วนตามหมวดหมู่</h2><div id="categoryStats" class="space-y-2"></div></article>
+    </section>
+    <section class="overflow-hidden rounded-2xl border border-orange-200/60 bg-white shadow-sm">
+      <nav class="flex flex-wrap items-center justify-between gap-2 border-b border-orange-100 px-4">
+        <div class="flex gap-2">
+          <button data-tab="inventory" class="tab border-b-2 border-[#e66014] px-3 py-3 text-sm font-semibold text-[#e66014]">รายการสต๊อกสินค้า</button>
+          <button data-tab="history" class="tab border-b-2 border-transparent px-3 py-3 text-sm text-slate-500">ประวัติรับเข้า-เบิกออก</button>
+          <button data-tab="audit" class="tab border-b-2 border-transparent px-3 py-3 text-sm text-slate-500">ประวัติแก้ไข</button>
+        </div>
+        <button id="addProduct" class="hidden mb-2 rounded-xl bg-[#e66014] px-4 py-2 text-sm font-semibold text-white hover:bg-[#c9500d]">+ เพิ่มสินค้าใหม่</button>
+      </nav>
+      <div id="inventory" class="space-y-4 p-4 sm:p-6">
+        <div class="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+          <div class="flex flex-wrap items-center gap-2"><div id="categories" class="flex flex-wrap gap-2"></div><button id="addCategory" class="hidden rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-[#e66014]">+ หมวดหมู่</button><button id="clearLow" class="hidden rounded-full bg-red-100 px-3 py-1.5 text-xs font-semibold text-red-700">ล้างตัวกรองใกล้หมด ×</button></div>
+          <input id="search" type="search" placeholder="ค้นหาชื่อ รหัส หมวด หรือห้อง..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#e66014] md:w-72">
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-orange-100">
+          <table class="w-full min-w-[700px] text-left text-sm">
+            <thead class="bg-orange-50 text-xs"><tr><th class="p-3">รหัส</th><th class="p-3">ชื่อสินค้า</th><th class="p-3">ห้องเย็น</th><th class="p-3">หมวดหมู่</th><th class="p-3 text-right">คงเหลือ</th><th class="p-3 text-right">จุดแจ้งเตือน</th><th class="p-3 text-center">สถานะ</th><th id="adminHead" class="hidden p-3 text-center">จัดการ</th></tr></thead>
+            <tbody id="productRows" class="divide-y divide-orange-100"></tbody>
+          </table>
+        </div>
+        <p id="emptyProducts" class="hidden py-10 text-center text-sm text-slate-400">ไม่พบรายการสินค้าตามเงื่อนไขที่เลือก</p>
+      </div>
+      <div id="history" class="hidden overflow-x-auto p-4 sm:p-6"><table class="w-full min-w-[650px] text-left text-sm"><thead class="bg-orange-50 text-xs"><tr><th class="p-3">วันเวลา</th><th class="p-3">สินค้า</th><th class="p-3">ห้องเย็น</th><th class="p-3">ประเภท</th><th class="p-3 text-right">จำนวน</th><th class="p-3 text-right">คงเหลือ</th><th class="p-3">หมายเหตุ</th></tr></thead><tbody id="historyRows" class="divide-y divide-orange-100"></tbody></table><p id="emptyHistory" class="hidden py-10 text-center text-slate-400">ยังไม่มีประวัติรับเข้า-เบิกออก</p></div>
+      <div id="audit" class="hidden overflow-x-auto p-4 sm:p-6"><table class="w-full min-w-[600px] text-left text-sm"><thead class="bg-orange-50 text-xs"><tr><th class="p-3">วันเวลา</th><th class="p-3">การกระทำ</th><th class="p-3">รายการ</th><th class="p-3">รายละเอียด</th></tr></thead><tbody id="auditRows" class="divide-y divide-orange-100"></tbody></table><p id="emptyAudit" class="hidden py-10 text-center text-slate-400">ยังไม่มีประวัติการแก้ไข</p></div>
+    </section>
+  </main>
+  <dialog id="loginDialog" class="w-[min(100%-2rem,24rem)] rounded-2xl p-0 shadow-2xl">
+    <form id="loginForm" class="space-y-4 p-6">
+      <div class="flex items-center justify-between"><h2 class="text-lg font-bold">เข้าสู่ระบบผู้ดูแล (Admin)</h2><button type="button" class="close text-xl text-slate-400">×</button></div>
+      <label class="block text-xs font-semibold">ชื่อผู้ใช้<input id="loginUser" autocomplete="username" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label>
+      <label class="block text-xs font-semibold">รหัสผ่าน<input id="loginPass" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label>
+      <div class="flex justify-end gap-2"><button type="button" class="close rounded-lg bg-slate-100 px-4 py-2 text-sm">ยกเลิก</button><button class="rounded-lg bg-[#e66014] px-4 py-2 text-sm font-semibold text-white">เข้าสู่ระบบ</button></div>
+    </form>
+  </dialog>
+  <dialog id="productDialog" class="w-[min(100%-2rem,30rem)] rounded-2xl p-0 shadow-2xl">
+    <form id="productForm" class="space-y-4 p-6">
+      <div class="flex items-center justify-between"><h2 id="productTitle" class="text-lg font-bold">เพิ่มสินค้า</h2><button type="button" class="close text-xl text-slate-400">×</button></div>
+      <input id="productId" type="hidden">
+      <div class="grid grid-cols-2 gap-3"><label class="text-xs font-semibold">รหัสสินค้า<input id="productCode" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label><label class="text-xs font-semibold">หมวดหมู่<select id="productCategory" class="mt-1 w-full rounded-lg border p-2 text-sm"></select></label></div>
+      <label class="block text-xs font-semibold">ชื่อสินค้า<input id="productName" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label>
+      <label class="block text-xs font-semibold">ห้องเย็น<select id="productRoom" class="mt-1 w-full rounded-lg border p-2 text-sm"></select></label>
+      <div class="grid grid-cols-3 gap-3"><label class="text-xs font-semibold">จำนวน<input id="productQty" type="number" min="0" step=".01" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label><label class="text-xs font-semibold">หน่วย<input id="productUnit" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label><label class="text-xs font-semibold">แจ้งเตือน<input id="productMin" type="number" min="0" step=".01" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label></div>
+      <div class="flex justify-end gap-2"><button type="button" class="close rounded-lg bg-slate-100 px-4 py-2 text-sm">ยกเลิก</button><button class="rounded-lg bg-[#e66014] px-4 py-2 text-sm font-semibold text-white">บันทึก</button></div>
+    </form>
+  </dialog>
+  <dialog id="adjustDialog" class="w-[min(100%-2rem,26rem)] rounded-2xl p-0 shadow-2xl">
+    <form id="adjustForm" class="space-y-4 p-6"><div class="flex items-center justify-between"><h2 id="adjustTitle" class="text-lg font-bold"></h2><button type="button" class="close text-xl text-slate-400">×</button></div><input id="adjustId" type="hidden"><input id="adjustType" type="hidden"><p id="adjustCurrent" class="rounded-lg bg-orange-50 p-3 text-sm"></p><label class="block text-xs font-semibold">จำนวน<input id="adjustAmount" type="number" min=".01" step=".01" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label><label class="block text-xs font-semibold">หมายเหตุ<input id="adjustNote" class="mt-1 w-full rounded-lg border p-2 text-sm"></label><div class="flex justify-end gap-2"><button type="button" class="close rounded-lg bg-slate-100 px-4 py-2 text-sm">ยกเลิก</button><button class="rounded-lg bg-[#e66014] px-4 py-2 text-sm font-semibold text-white">ยืนยัน</button></div></form>
+  </dialog>
+  <div id="toast" class="fixed bottom-4 right-4 z-30 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white opacity-0 transition-opacity"></div>
+  <script>
+    const KEY = 'at-stock-demo-v1';
+    const initial = {
+      rooms: [{ id: 'r1', name: 'ห้องเย็นด่านขุนทด' }, { id: 'r2', name: 'ห้องเย็นหนองน้ำใส' }],
+      categories: ['หมู', 'ไก่', 'อาหารทะเล', 'อื่นๆ'],
+      products: [
+        { id: 'p1', code: 'PK-001', name: 'หมูสามชั้น', room: 'r1', category: 'หมู', qty: 120, unit: 'กก.', min: 30 },
+        { id: 'p2', code: 'PK-002', name: 'สันคอหมู', room: 'r1', category: 'หมู', qty: 85, unit: 'กก.', min: 25 },
+        { id: 'p3', code: 'CK-001', name: 'อกไก่', room: 'r1', category: 'ไก่', qty: 150, unit: 'กก.', min: 40 },
+        { id: 'p4', code: 'PK-003', name: 'ซี่โครงหมูอ่อน', room: 'r2', category: 'หมู', qty: 15, unit: 'กก.', min: 20 },
+        { id: 'p5', code: 'CK-002', name: 'ปีกไก่บน', room: 'r2', category: 'ไก่', qty: 90, unit: 'กก.', min: 25 },
+        { id: 'p6', code: 'OT-001', name: 'ปลาหมึกแช่แข็ง', room: 'r2', category: 'อาหารทะเล', qty: 40, unit: 'กก.', min: 15 }
+      ],
+      history: [], audit: []
+    };
+    let data;
+    try { data = JSON.parse(localStorage.getItem(KEY)) || structuredClone(initial); } catch { data = structuredClone(initial); }
+    let admin = false, roomFilter = 'ALL', categoryFilter = 'ทั้งหมด', lowOnly = false;
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+    const number = value => Math.round((Number(value) || 0) * 100) / 100;
+    const fmt = value => number(value).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+    const roomName = id => data.rooms.find(room => room.id === id)?.name || 'ไม่ระบุห้อง';
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { toast('บันทึกไม่สำเร็จ: พื้นที่จัดเก็บในเบราว์เซอร์อาจเต็ม'); } }
+    function toast(message) { const el = $('toast'); el.textContent = message; el.classList.remove('opacity-0'); setTimeout(() => el.classList.add('opacity-0'), 2400); }
+    function logAudit(action, target, detail) { data.audit.unshift({ date: new Date().toLocaleString('th-TH'), action, target, detail }); }
+    function render() {
+      $('rooms').innerHTML = [['ALL', `ทุกห้องเย็น (${data.rooms.length})`], ...data.rooms.map(r => [r.id, `${r.name} (${data.products.filter(p => p.room === r.id).length})`])].map(([id, label]) => `<button data-room="${esc(id)}" class="rounded-full px-4 py-1.5 text-xs font-semibold ${roomFilter === id ? 'bg-[#e66014] text-white' : 'border border-orange-200 bg-orange-50 text-slate-700'}">${esc(label)}</button>`).join('');
+      $('categories').innerHTML = ['ทั้งหมด', ...data.categories].map(c => `<button data-category="${esc(c)}" class="rounded-full px-3 py-1.5 text-xs ${categoryFilter === c ? 'bg-[#e66014] text-white' : 'border border-orange-200 bg-orange-50'}">${esc(c)}</button>`).join('');
+      const scoped = data.products.filter(p => roomFilter === 'ALL' || p.room === roomFilter);
+      const total = scoped.reduce((sum, p) => sum + number(p.qty), 0);
+      $('statCount').textContent = scoped.length.toLocaleString('th-TH');
+      $('statQty').textContent = fmt(total);
+      $('statLow').textContent = scoped.filter(p => number(p.qty) <= number(p.min)).length.toLocaleString('th-TH');
+      $('statRoom').textContent = roomFilter === 'ALL' ? 'ทุกห้องเย็น' : roomName(roomFilter);
+      $('categoryStats').innerHTML = data.categories.map(c => { const qty = scoped.filter(p => p.category === c).reduce((s, p) => s + number(p.qty), 0); const pct = total ? Math.round(qty / total * 100) : 0; return `<div><div class="flex justify-between text-xs"><span>${esc(c)}</span><span>${fmt(qty)} (${pct}%)</span></div><div class="mt-1 h-2 rounded bg-slate-100"><div class="h-2 rounded bg-orange-500" style="width:${pct}%"></div></div></div>`; }).join('');
+      const query = $('search').value.trim().toLowerCase();
+      const products = data.products.filter(p => (roomFilter === 'ALL' || p.room === roomFilter) && (categoryFilter === 'ทั้งหมด' || p.category === categoryFilter) && (!lowOnly || number(p.qty) <= number(p.min)) && (!query || `${p.code} ${p.name} ${p.category} ${roomName(p.room)}`.toLowerCase().includes(query)));
+      $('productRows').innerHTML = products.map(p => {
+        const qty = number(p.qty), min = number(p.min), status = qty <= 0 ? '<span class="rounded-full bg-red-100 px-2 py-1 text-xs text-red-700">หมด</span>' : qty <= min ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-700">ใกล้หมด</span>' : '<span class="rounded-full bg-emerald-100 px-2 py-1 text-xs text-emerald-700">ปกติ</span>';
+        return `<tr><td class="p-3 font-mono text-xs font-bold text-[#e66014]">${esc(p.code)}</td><td class="p-3 font-semibold">${esc(p.name)}</td><td class="p-3 text-xs">${esc(roomName(p.room))}</td><td class="p-3">${esc(p.category)}</td><td class="p-3 text-right font-bold">${fmt(qty)} ${esc(p.unit)}</td><td class="p-3 text-right text-xs">${fmt(min)} ${esc(p.unit)}</td><td class="p-3 text-center">${status}</td>${admin ? `<td class="whitespace-nowrap p-3 text-center"><button data-adjust="IN" data-id="${esc(p.id)}" class="text-emerald-700">+ เข้า</button> <button data-adjust="OUT" data-id="${esc(p.id)}" class="text-amber-700">- ออก</button> <button data-edit="${esc(p.id)}" class="text-slate-600">แก้ไข</button> <button data-delete="${esc(p.id)}" class="text-red-600">ลบ</button></td>` : ''}</tr>`;
+      }).join('');
+      $('adminHead').classList.toggle('hidden', !admin);
+      $('emptyProducts').classList.toggle('hidden', products.length > 0);
+      $('historyRows').innerHTML = data.history.map(h => `<tr><td class="whitespace-nowrap p-3 text-xs">${esc(h.date)}</td><td class="p-3">${esc(h.code)} ${esc(h.name)}</td><td class="p-3">${esc(h.room)}</td><td class="p-3">${h.type === 'IN' ? 'รับเข้า' : 'เบิกออก'}</td><td class="p-3 text-right">${h.type === 'IN' ? '+' : '-'}${fmt(h.amount)} ${esc(h.unit)}</td><td class="p-3 text-right">${fmt(h.after)} ${esc(h.unit)}</td><td class="p-3">${esc(h.note || '-')}</td></tr>`).join('');
+      $('emptyHistory').classList.toggle('hidden', data.history.length > 0);
+      $('auditRows').innerHTML = data.audit.map(a => `<tr><td class="whitespace-nowrap p-3 text-xs">${esc(a.date)}</td><td class="p-3">${esc(a.action)}</td><td class="p-3">${esc(a.target)}</td><td class="p-3">${esc(a.detail)}</td></tr>`).join('');
+      $('emptyAudit').classList.toggle('hidden', data.audit.length > 0);
+      $('addProduct').classList.toggle('hidden', !admin); $('addRoom').classList.toggle('hidden', !admin); $('addCategory').classList.toggle('hidden', !admin);
+      $('modeButton').textContent = admin ? 'ออกจากระบบ' : 'เข้าสู่ระบบ (Admin)';
+      $('modeButton').className = admin ? 'rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700' : 'rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#e66014] hover:bg-orange-50';
+    }
+    function openProduct(product) {
+      $('productForm').reset(); $('productId').value = product?.id || '';
+      $('productTitle').textContent = product ? 'แก้ไขข้อมูลสินค้า' : 'เพิ่มสินค้าใหม่';
+      $('productCategory').innerHTML = data.categories.map(c => `<option>${esc(c)}</option>`).join('');
+      $('productRoom').innerHTML = data.rooms.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+      $('productCode').value = product?.code || `${(data.categories[0] || 'OT').slice(0,2).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      $('productName').value = product?.name || '';
+      $('productCategory').value = product?.category || (categoryFilter === 'ทั้งหมด' ? data.categories[0] : categoryFilter);
+      $('productRoom').value = product?.room || (roomFilter === 'ALL' ? data.rooms[0]?.id : roomFilter);
+      $('productQty').value = product?.qty ?? 0; $('productUnit').value = product?.unit || 'กก.'; $('productMin').value = product?.min ?? 20;
+      $('productDialog').showModal();
+    }
+    document.addEventListener('click', event => {
+      const target = event.target.closest('button');
+      if (!target) return;
+      if (target.dataset.room) { roomFilter = target.dataset.room; render(); }
+      if (target.dataset.category) { categoryFilter = target.dataset.category; render(); }
+      if (target.dataset.tab) { document.querySelectorAll('.tab').forEach(b => b.className = 'tab border-b-2 border-transparent px-3 py-3 text-sm text-slate-500'); target.className = 'tab border-b-2 border-[#e66014] px-3 py-3 text-sm font-semibold text-[#e66014]'; ['inventory','history','audit'].forEach(id => $(id).classList.toggle('hidden', id !== target.dataset.tab)); }
+      if (target.classList.contains('close')) target.closest('dialog').close();
+      if (target.dataset.edit) openProduct(data.products.find(p => p.id === target.dataset.edit));
+      if (target.dataset.adjust) { const p = data.products.find(x => x.id === target.dataset.id); $('adjustId').value = p.id; $('adjustType').value = target.dataset.adjust; $('adjustTitle').textContent = target.dataset.adjust === 'IN' ? 'รับสินค้าเข้าสต๊อก' : 'เบิกสินค้าออกจากสต๊อก'; $('adjustCurrent').textContent = `${p.code} ${p.name} · คงเหลือ ${fmt(p.qty)} ${p.unit}`; $('adjustDialog').showModal(); }
+      if (target.dataset.delete) { const p = data.products.find(x => x.id === target.dataset.delete); if (confirm(`ยืนยันลบ ${p.code} ${p.name}?`)) { data.products = data.products.filter(x => x.id !== p.id); logAudit('ลบสินค้า', `${p.code} ${p.name}`, 'ลบรายการสินค้า'); save(); render(); } }
+    });
+    $('modeButton').addEventListener('click', () => {
+      if (admin) { admin = false; render(); toast('ออกจากระบบแล้ว'); }
+      else { $('loginForm').reset(); $('loginDialog').showModal(); }
+    });
+    $('loginForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const username = $('loginUser').value.trim();
+      const password = $('loginPass').value;
+      if (!crypto.subtle) { toast('เบราว์เซอร์นี้ไม่รองรับการตรวจสอบรหัสผ่าน'); return; }
+      const bytes = new TextEncoder().encode(password);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+      if (username === 'Admin' && hash === '14cba20a4b6de64e93f9a9992cc2b52a462216e7e2550ae7e7ff625f0e538372') {
+        admin = true; $('loginDialog').close(); render(); toast('เข้าสู่ระบบผู้ดูแลแล้ว');
+      } else {
+        toast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+      }
+    });
+    $('addProduct').addEventListener('click', () => openProduct());
+    $('addRoom').addEventListener('click', () => { const name = prompt('ชื่อห้องเย็นใหม่'); if (name?.trim()) { data.rooms.push({ id: `r${Date.now()}`, name: name.trim() }); logAudit('เพิ่มห้องเย็น', name.trim(), 'เพิ่มห้องเย็น'); save(); render(); } });
+    $('addCategory').addEventListener('click', () => { const name = prompt('ชื่อหมวดหมู่ใหม่'); if (name?.trim() && !data.categories.includes(name.trim())) { data.categories.push(name.trim()); logAudit('เพิ่มหมวดหมู่', name.trim(), 'เพิ่มหมวดหมู่'); save(); render(); } });
+    $('lowStock').addEventListener('click', () => { lowOnly = !lowOnly; $('clearLow').classList.toggle('hidden', !lowOnly); render(); });
+    $('clearLow').addEventListener('click', () => { lowOnly = false; render(); });
+    $('search').addEventListener('input', render);
+    $('productForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const id = $('productId').value, existing = data.products.find(p => p.id === id);
+      const product = { id: id || `p${Date.now()}`, code: $('productCode').value.trim(), name: $('productName').value.trim(), category: $('productCategory').value, room: $('productRoom').value, qty: number($('productQty').value), unit: $('productUnit').value.trim(), min: number($('productMin').value) };
+      if (data.products.some(p => p.code.toLowerCase() === product.code.toLowerCase() && p.id !== id)) { toast('รหัสสินค้านี้มีอยู่แล้ว'); return; }
+      if (existing) { Object.assign(existing, product); logAudit('แก้ไขสินค้า', `${product.code} ${product.name}`, 'ปรับปรุงข้อมูลสินค้า'); } else { data.products.push(product); logAudit('เพิ่มสินค้า', `${product.code} ${product.name}`, 'เพิ่มสินค้าใหม่'); }
+      save(); $('productDialog').close(); render();
+    });
+    $('adjustForm').addEventListener('submit', event => {
+      event.preventDefault(); const p = data.products.find(x => x.id === $('adjustId').value), type = $('adjustType').value, amount = number($('adjustAmount').value);
+      if (!p || amount <= 0 || (type === 'OUT' && amount > number(p.qty))) { toast('จำนวนเบิกต้องไม่เกินยอดคงเหลือ'); return; }
+      p.qty = number(p.qty) + (type === 'IN' ? amount : -amount);
+      data.history.unshift({ date: new Date().toLocaleString('th-TH'), code: p.code, name: p.name, room: roomName(p.room), type, amount, after: p.qty, unit: p.unit, note: $('adjustNote').value.trim() });
+      save(); $('adjustDialog').close(); render();
+    });
+    render();
+  </script>
+</body>
+</html>
