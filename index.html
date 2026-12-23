@@ -25,11 +25,11 @@
         </div>
         <div><h1 class="text-base font-bold sm:text-xl">ระบบจัดการสต๊อกห้องเย็น ร้าน A&amp;T</h1><p class="text-xs text-orange-100">Cold Storage Inventory Management</p></div>
       </div>
-      <button id="modeButton" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#e66014] hover:bg-orange-50">เข้าสู่ระบบ (Admin)</button>
+      <button id="modeButton" class="cursor-not-allowed rounded-xl bg-white/80 px-4 py-2 text-sm font-semibold text-[#a3430c]">Admin ต้องเชื่อมต่อ backend</button>
     </div>
   </header>
   <aside class="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950 sm:text-sm">
-    เดโมเท่านั้น: ข้อมูลบันทึกในเบราว์เซอร์นี้ ไม่ได้แชร์กับเครื่องอื่น และโหมดจัดการไม่มีระบบยืนยันตัวตน ห้ามใช้เก็บข้อมูลจริง
+    โหมดผู้ชม: ข้อมูลยังบันทึกแยกในเบราว์เซอร์นี้ การเข้าสู่ระบบ Admin และการแชร์ข้อมูลต้องเชื่อมต่อ backend ก่อน
   </aside>
   <main class="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6">
     <section class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200/60 bg-white p-4 shadow-sm">
@@ -68,14 +68,6 @@
       <div id="audit" class="hidden overflow-x-auto p-4 sm:p-6"><table class="w-full min-w-[600px] text-left text-sm"><thead class="bg-orange-50 text-xs"><tr><th class="p-3">วันเวลา</th><th class="p-3">การกระทำ</th><th class="p-3">รายการ</th><th class="p-3">รายละเอียด</th></tr></thead><tbody id="auditRows" class="divide-y divide-orange-100"></tbody></table><p id="emptyAudit" class="hidden py-10 text-center text-slate-400">ยังไม่มีประวัติการแก้ไข</p></div>
     </section>
   </main>
-  <dialog id="loginDialog" class="w-[min(100%-2rem,24rem)] rounded-2xl p-0 shadow-2xl">
-    <form id="loginForm" class="space-y-4 p-6">
-      <div class="flex items-center justify-between"><h2 class="text-lg font-bold">เข้าสู่ระบบผู้ดูแล (Admin)</h2><button type="button" class="close text-xl text-slate-400">×</button></div>
-      <label class="block text-xs font-semibold">ชื่อผู้ใช้<input id="loginUser" autocomplete="username" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label>
-      <label class="block text-xs font-semibold">รหัสผ่าน<input id="loginPass" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-lg border p-2 text-sm"></label>
-      <div class="flex justify-end gap-2"><button type="button" class="close rounded-lg bg-slate-100 px-4 py-2 text-sm">ยกเลิก</button><button class="rounded-lg bg-[#e66014] px-4 py-2 text-sm font-semibold text-white">เข้าสู่ระบบ</button></div>
-    </form>
-  </dialog>
   <dialog id="productDialog" class="w-[min(100%-2rem,30rem)] rounded-2xl p-0 shadow-2xl">
     <form id="productForm" class="space-y-4 p-6">
       <div class="flex items-center justify-between"><h2 id="productTitle" class="text-lg font-bold">เพิ่มสินค้า</h2><button type="button" class="close text-xl text-slate-400">×</button></div>
@@ -140,7 +132,7 @@
       $('auditRows').innerHTML = data.audit.map(a => `<tr><td class="whitespace-nowrap p-3 text-xs">${esc(a.date)}</td><td class="p-3">${esc(a.action)}</td><td class="p-3">${esc(a.target)}</td><td class="p-3">${esc(a.detail)}</td></tr>`).join('');
       $('emptyAudit').classList.toggle('hidden', data.audit.length > 0);
       $('addProduct').classList.toggle('hidden', !admin); $('addRoom').classList.toggle('hidden', !admin); $('addCategory').classList.toggle('hidden', !admin);
-      $('modeButton').textContent = admin ? 'ออกจากระบบ' : 'เข้าสู่ระบบ (Admin)';
+      $('modeButton').textContent = 'Admin ต้องเชื่อมต่อ backend';
       $('modeButton').className = admin ? 'rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700' : 'rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#e66014] hover:bg-orange-50';
     }
     function openProduct(product) {
@@ -166,24 +158,7 @@
       if (target.dataset.adjust) { const p = data.products.find(x => x.id === target.dataset.id); $('adjustId').value = p.id; $('adjustType').value = target.dataset.adjust; $('adjustTitle').textContent = target.dataset.adjust === 'IN' ? 'รับสินค้าเข้าสต๊อก' : 'เบิกสินค้าออกจากสต๊อก'; $('adjustCurrent').textContent = `${p.code} ${p.name} · คงเหลือ ${fmt(p.qty)} ${p.unit}`; $('adjustDialog').showModal(); }
       if (target.dataset.delete) { const p = data.products.find(x => x.id === target.dataset.delete); if (confirm(`ยืนยันลบ ${p.code} ${p.name}?`)) { data.products = data.products.filter(x => x.id !== p.id); logAudit('ลบสินค้า', `${p.code} ${p.name}`, 'ลบรายการสินค้า'); save(); render(); } }
     });
-    $('modeButton').addEventListener('click', () => {
-      if (admin) { admin = false; render(); toast('ออกจากระบบแล้ว'); }
-      else { $('loginForm').reset(); $('loginDialog').showModal(); }
-    });
-    $('loginForm').addEventListener('submit', async event => {
-      event.preventDefault();
-      const username = $('loginUser').value.trim();
-      const password = $('loginPass').value;
-      if (!crypto.subtle) { toast('เบราว์เซอร์นี้ไม่รองรับการตรวจสอบรหัสผ่าน'); return; }
-      const bytes = new TextEncoder().encode(password);
-      const digest = await crypto.subtle.digest('SHA-256', bytes);
-      const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-      if (username === 'Admin' && hash === '14cba20a4b6de64e93f9a9992cc2b52a462216e7e2550ae7e7ff625f0e538372') {
-        admin = true; $('loginDialog').close(); render(); toast('เข้าสู่ระบบผู้ดูแลแล้ว');
-      } else {
-        toast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-      }
-    });
+    $('modeButton').addEventListener('click', () => toast('ยังไม่ได้เชื่อมต่อ backend สำหรับบัญชี Admin'));
     $('addProduct').addEventListener('click', () => openProduct());
     $('addRoom').addEventListener('click', () => { const name = prompt('ชื่อห้องเย็นใหม่'); if (name?.trim()) { data.rooms.push({ id: `r${Date.now()}`, name: name.trim() }); logAudit('เพิ่มห้องเย็น', name.trim(), 'เพิ่มห้องเย็น'); save(); render(); } });
     $('addCategory').addEventListener('click', () => { const name = prompt('ชื่อหมวดหมู่ใหม่'); if (name?.trim() && !data.categories.includes(name.trim())) { data.categories.push(name.trim()); logAudit('เพิ่มหมวดหมู่', name.trim(), 'เพิ่มหมวดหมู่'); save(); render(); } });
